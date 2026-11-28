@@ -25,17 +25,22 @@ ContextPack does the boring part properly:
 
 ## Install
 
-```bash
-pip install contextpack
-```
-
-Or just clone it — there is nothing to install:
+Just clone it — there are no dependencies to install:
 
 ```bash
 git clone https://github.com/Sakibpedia/contextpack.git
 cd contextpack
 python -m contextpack /path/to/repo --max-tokens 8000 --out context.md
 ```
+
+To install it as a command in your environment:
+
+```bash
+pip install .
+contextpack /path/to/repo --max-tokens 8000 --out context.md
+```
+
+*(Not published on PyPI yet — install from source for now.)*
 
 ## Usage
 
