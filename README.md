@@ -25,8 +25,8 @@ All three run on the Python standard library. Together: **57 unit tests**.
 
 ```bash
 python -m unittest discover -s tests                  # contextpack
-python -m unittest discover -s pocket-rag/tests       # pocket-rag
-python -m unittest discover -s agentkit/tests         # agentkit
+(cd pocket-rag && python -m unittest discover -s tests)
+(cd agentkit && python -m unittest discover -s tests)
 ```
 
 Inspired by the popular AI platforms of today (AutoGPT, OpenClaw, Dify, Firecrawl, LlamaIndex) — implemented independently from scratch, with no vendored code, no API key and no network calls.
