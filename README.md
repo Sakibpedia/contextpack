@@ -11,6 +11,26 @@
 
 </div>
 
+## The AI developer toolkit
+
+This repo is the home of three small, original, dependency-free AI + dev engines:
+
+| Tool | Purpose | Tests |
+|---|---|---|
+| [contextpack](README.md) | Repository → LLM context, secrets redacted, token budgeted | 19 |
+| [pocket-rag](pocket-rag/README.md) | Local RAG: chunking, BM25 from scratch, `[file:line]` citations | 16 |
+| [agentkit](agentkit/README.md) | Agent runtime: tools, guardrails, budgets, memory, traces | 22 |
+
+All three run on the Python standard library. Together: **57 unit tests**.
+
+```bash
+python -m unittest discover -s tests                  # contextpack
+python -m unittest discover -s pocket-rag/tests       # pocket-rag
+python -m unittest discover -s agentkit/tests         # agentkit
+```
+
+Inspired by the popular AI platforms of today (AutoGPT, OpenClaw, Dify, Firecrawl, LlamaIndex) — implemented independently from scratch, with no vendored code, no API key and no network calls.
+
 ## Why
 
 Pasting a repository into an AI assistant is tedious and risky. You copy files by hand, blow through the context window, and sometimes leak an API key.
