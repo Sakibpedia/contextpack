@@ -7,15 +7,17 @@ import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable
+from typing import Callable, Iterable
 
 __all__ = [
     "ContextPack",
     "build_context",
     "estimate_tokens",
+    "find_secrets",
     "redact_secrets",
     "collect_files",
     "DEFAULT_IGNORE_DIRS",
+    "SECRET_FILENAMES",
 ]
 
 DEFAULT_IGNORE_DIRS = frozenset(
@@ -55,11 +57,21 @@ TEXT_FILENAMES = frozenset(
     {"Dockerfile", "Makefile", "CMakeLists.txt", "README", "LICENSE", ".gitignore"}
 )
 
+# Credential files are never bundled, even with redaction enabled: regex
+# redaction is best-effort and these files have no legitimate place in a pack.
+SECRET_FILENAMES = frozenset(
+    {".env", ".env.local", ".env.production", ".npmrc", ".netrc", "id_rsa"}
+)
+
 MAX_FILE_BYTES = 200_000
 
+# The name part deliberately allows UPPER_SNAKE_CASE prefixes so that
+# OPENAI_API_KEY, DATABASE_PASSWORD, MY_APP_TOKEN etc. are covered too.
 _SECRET_ASSIGNMENT = re.compile(
-    r"(?im)\b(api[_-]?key|secret|token|password|passwd|authorization|bearer)"
-    r"(\s*[:=]\s*)([\"']?)([A-Za-z0-9_\-./+=]{12,})([\"']?)"
+    r"(?im)\b(?P<name>(?:[A-Za-z0-9]+[_-])*"
+    r"(?:api[_-]?key|secret|token|password|passwd|authorization|bearer))\b"
+    r"(?P<sep>\s*[:=]\s*)(?P<quote>[\"']?)"
+    r"(?P<value>[A-Za-z0-9_\-./+=]{12,})(?P<close>[\"']?)"
 )
 _PRIVATE_KEY = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----",
@@ -67,6 +79,38 @@ _PRIVATE_KEY = re.compile(
 )
 _GITHUB_TOKEN = re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b")
 _AWS_KEY = re.compile(r"\bAKIA[0-9A-Z]{16}\b")
+_OPENAI_KEY = re.compile(r"\bsk-[A-Za-z0-9_-]{16,}\b")
+_GOOGLE_KEY = re.compile(r"\bAIza[0-9A-Za-z_-]{35,}\b")
+_SLACK_TOKEN = re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b")
+_STRIPE_KEY = re.compile(r"\bsk_live_[A-Za-z0-9]{10,}\b")
+_JWT = re.compile(
+    r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"
+)
+
+
+def _redact_assignment(match: "re.Match[str]") -> str:
+    """Keep the key name and punctuation, drop only the value."""
+    return (
+        f"{match.group('name')}{match.group('sep')}{match.group('quote')}"
+        f"[REDACTED]{match.group('close')}"
+    )
+
+
+# Specific credential formats are checked before generic name=value pairs so a
+# provider token is labelled precisely instead of as an anonymous assignment.
+_SECRET_PATTERNS: tuple[
+    tuple[str, "re.Pattern[str]", str | Callable[["re.Match[str]"], str]], ...
+] = (
+    ("private_key", _PRIVATE_KEY, "[REDACTED PRIVATE KEY]"),
+    ("github_token", _GITHUB_TOKEN, "[REDACTED TOKEN]"),
+    ("aws_access_key", _AWS_KEY, "[REDACTED AWS KEY]"),
+    ("openai_key", _OPENAI_KEY, "[REDACTED TOKEN]"),
+    ("google_api_key", _GOOGLE_KEY, "[REDACTED TOKEN]"),
+    ("slack_token", _SLACK_TOKEN, "[REDACTED TOKEN]"),
+    ("stripe_key", _STRIPE_KEY, "[REDACTED TOKEN]"),
+    ("jwt", _JWT, "[REDACTED TOKEN]"),
+    ("credential_assignment", _SECRET_ASSIGNMENT, _redact_assignment),
+)
 
 
 def estimate_tokens(text: str) -> int:
@@ -74,12 +118,19 @@ def estimate_tokens(text: str) -> int:
     return max(1, len(text) // 4)
 
 
+def find_secrets(text: str) -> list[str]:
+    """Return labels for the credential patterns found in ``text``.
+
+    Useful for reporting what a pack had to sanitise without exposing values.
+    """
+    return [label for label, pattern, _ in _SECRET_PATTERNS if pattern.search(text)]
+
+
 def redact_secrets(text: str) -> str:
     """Replace obvious credentials before text leaves the machine."""
-    text = _SECRET_ASSIGNMENT.sub(lambda m: f"{m.group(1)}{m.group(2)}{m.group(3)}[REDACTED]{m.group(5)}", text)
-    text = _PRIVATE_KEY.sub("[REDACTED PRIVATE KEY]", text)
-    text = _GITHUB_TOKEN.sub("[REDACTED TOKEN]", text)
-    return _AWS_KEY.sub("[REDACTED AWS KEY]", text)
+    for _, pattern, replacement in _SECRET_PATTERNS:
+        text = pattern.sub(replacement, text)
+    return text
 
 
 def _is_text_file(path: Path) -> bool:
@@ -109,6 +160,8 @@ def collect_files(
             path = Path(current) / name
             relative = path.relative_to(root).as_posix()
             if not _matches(include, relative) or _matches(exclude, relative):
+                continue
+            if path.name in SECRET_FILENAMES:
                 continue
             if not _is_text_file(path):
                 continue

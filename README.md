@@ -13,22 +13,26 @@
 
 ## The AI developer toolkit
 
-This repo is the home of three small, original, dependency-free AI + dev engines:
+This repo is the home of five small, original, dependency-free AI + dev engines:
 
 | Tool | Purpose | Tests |
 |---|---|---|
-| [contextpack](README.md) | Repository → LLM context, secrets redacted, token budgeted | 19 |
+| [contextpack](README.md) | Repository → LLM context, secrets redacted, token budgeted | 23 |
 | [pocket-rag](pocket-rag/README.md) | Local RAG: chunking, BM25 from scratch, `[file:line]` citations | 16 |
 | [agentkit](agentkit/README.md) | Agent runtime: tools, guardrails, budgets, memory, traces | 22 |
 | [flowforge](flowforge/README.md) | Workflow engine: DAGs, branches, retries, safe expressions, traces | 21 |
+| [promptforge](promptforge/README.md) | Prompt templates, linting, versioning and offline A/B scoring | 25 |
 
-All four run on the Python standard library. Together: **78 unit tests**.
+All five run on the Python standard library. Together: **107 unit tests**.
+
+See [FLAGSHIP_ROADMAP.md](FLAGSHIP_ROADMAP.md) for the 90-day plan for this toolkit.
 
 ```bash
 python -m unittest discover -s tests                  # contextpack
 (cd pocket-rag && python -m unittest discover -s tests)
 (cd agentkit && python -m unittest discover -s tests)
 (cd flowforge && python -m unittest discover -s tests)
+(cd promptforge && python -m unittest discover -s tests)
 ```
 
 Inspired by the popular AI platforms of today (AutoGPT, OpenClaw, Dify, Firecrawl, LlamaIndex) — implemented independently from scratch, with no vendored code, no API key and no network calls.
@@ -114,7 +118,9 @@ print(pack.files, pack.estimated_tokens, pack.truncated)
 
 ## Redaction
 
-By default ContextPack replaces values assigned to `api_key`, `secret`, `token`, `password`, `authorization`, `bearer`; GitHub `ghp_…`/`gho_…` tokens, AWS `AKIA…` keys, and PEM private-key blocks. Use `--no-redact` only when you are certain the target is trusted.
+By default ContextPack replaces values assigned to credential-looking names (including `OPENAI_API_KEY`, `DATABASE_PASSWORD` and `MY_APP_TOKEN`), plus GitHub `ghp_…` tokens, AWS `AKIA…` keys, OpenAI `sk-…`, Google `AIza…`, Slack `xox…`, Stripe `sk_live_…`, JWTs and PEM private-key blocks. `find_secrets(text)` reports which patterns were found without exposing their values. Credential files (`.env`, `.npmrc`, `.netrc`, `id_rsa`) are never bundled.
+
+Redaction is a best-effort safety net, **not** a security boundary: regex matching can miss novel formats and can flag harmless code such as `token = os.environ.get("TOKEN")`. Use `--no-redact` only when you are certain the target is trusted.
 
 ## Tests
 
@@ -122,7 +128,7 @@ By default ContextPack replaces values assigned to `api_key`, `secret`, `token`,
 python -m unittest discover -s tests
 ```
 
-19 tests, no test dependencies. CI runs them on Python 3.10–3.12.
+23 tests, no test dependencies. CI runs them on Python 3.10–3.12.
 
 ## License
 

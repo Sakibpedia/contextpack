@@ -24,5 +24,7 @@ jobs:
         run: cd agentkit && python -m unittest discover -s tests
       - name: Run flowforge tests
         run: cd flowforge && python -m unittest discover -s tests
+      - name: Run promptforge tests
+        run: cd promptforge && python -m unittest discover -s tests
       - name: Smoke test the CLI
         run: python -m contextpack . --max-tokens 2000 --out /tmp/context.md

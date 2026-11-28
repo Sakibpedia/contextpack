@@ -5,6 +5,7 @@ from .core import (
     build_context,
     collect_files,
     estimate_tokens,
+    find_secrets,
     redact_secrets,
 )
 
@@ -16,5 +17,6 @@ __all__ = [
     "build_context",
     "collect_files",
     "estimate_tokens",
+    "find_secrets",
     "redact_secrets",
 ]

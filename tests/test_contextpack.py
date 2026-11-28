@@ -9,6 +9,7 @@ from contextpack import (
     build_context,
     collect_files,
     estimate_tokens,
+    find_secrets,
     redact_secrets,
 )
 from contextpack.cli import main
@@ -53,6 +54,49 @@ class ContextPackTests(unittest.TestCase):
     def test_redact_private_key_block(self):
         text = "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----"
         self.assertEqual(redact_secrets(text), "[REDACTED PRIVATE KEY]")
+
+    def test_redact_uppercase_env_assignments(self):
+        text = (
+            'OPENAI_API_KEY = "sk-proj-abcdefghijklmnopqrstuvwxyz"\n'
+            "DATABASE_PASSWORD: hunter2supersecret\n"
+            'MY_APP_TOKEN = "abcdefghijklmnop1234"\n'
+        )
+        redacted = redact_secrets(text)
+        self.assertNotIn("sk-proj-abcdefghijklmnopqrstuvwxyz", redacted)
+        self.assertNotIn("hunter2supersecret", redacted)
+        self.assertNotIn("abcdefghijklmnop1234", redacted)
+        self.assertIn("OPENAI_API_KEY", redacted)
+        self.assertIn("DATABASE_PASSWORD", redacted)
+        self.assertIn("MY_APP_TOKEN", redacted)
+
+    def test_redact_provider_keys_without_assignment(self):
+        text = (
+            "sk-" + "ant-api03-abcdefghijklmnopqrstuvwxyz "
+            "xox" + "b-123456789012-abcdefghijklmnop "
+            "AI" + "zaSyDUMMY1234567890abcdefghijklmnopqrstuvwxyz"
+        )
+        redacted = redact_secrets(text)
+        for secret in (
+            "sk-" + "ant-api03-abcdefghijklmnopqrstuvwxyz",
+            "xox" + "b-123456789012-abcdefghijklmnop",
+            "AI" + "zaSyDUMMY1234567890abcdefghijklmnopqrstuvwxyz",
+        ):
+            self.assertNotIn(secret, redacted)
+
+    def test_find_secrets_reports_labels_without_values(self):
+        text = 'OPENAI_API_KEY = "sk-proj-abcdefghijklmnopqrstuvwxyz"'
+        labels = find_secrets(text)
+        self.assertIn("openai_key", labels)
+        self.assertNotIn("sk-proj-abcdefghijklmnopqrstuvwxyz", labels)
+        self.assertEqual(find_secrets("nothing to see here"), [])
+
+    def test_build_context_excludes_credential_files(self):
+        (self.root / ".env").write_text(
+            "OPENAI_API_KEY=sk-proj-abcdefghijklmnopqrstuvwxyz\n", encoding="utf-8"
+        )
+        pack = build_context(self.root)
+        self.assertNotIn(".env", pack.files)
+        self.assertNotIn("sk-proj-abcdefghijklmnopqrstuvwxyz", pack.text)
 
     def test_collect_files_skips_binaries_and_ignored_dirs(self):
         names = [p.relative_to(self.root).as_posix() for p in collect_files(self.root)]
@@ -143,3 +187,4 @@ class ContextPackTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

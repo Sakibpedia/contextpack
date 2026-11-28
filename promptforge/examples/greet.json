@@ -1,0 +1,10 @@
+{
+  "name": "greet",
+  "text": "Greet {name} warmly and mention {city}.",
+  "variables": {
+    "name": "person's name",
+    "city": "their city"
+  },
+  "version": "1.0.0",
+  "tags": ["demo", "greeting"]
+}
