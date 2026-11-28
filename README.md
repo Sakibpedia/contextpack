@@ -20,13 +20,15 @@ This repo is the home of three small, original, dependency-free AI + dev engines
 | [contextpack](README.md) | Repository → LLM context, secrets redacted, token budgeted | 19 |
 | [pocket-rag](pocket-rag/README.md) | Local RAG: chunking, BM25 from scratch, `[file:line]` citations | 16 |
 | [agentkit](agentkit/README.md) | Agent runtime: tools, guardrails, budgets, memory, traces | 22 |
+| [flowforge](flowforge/README.md) | Workflow engine: DAGs, branches, retries, safe expressions, traces | 21 |
 
-All three run on the Python standard library. Together: **57 unit tests**.
+All four run on the Python standard library. Together: **78 unit tests**.
 
 ```bash
 python -m unittest discover -s tests                  # contextpack
 (cd pocket-rag && python -m unittest discover -s tests)
 (cd agentkit && python -m unittest discover -s tests)
+(cd flowforge && python -m unittest discover -s tests)
 ```
 
 Inspired by the popular AI platforms of today (AutoGPT, OpenClaw, Dify, Firecrawl, LlamaIndex) — implemented independently from scratch, with no vendored code, no API key and no network calls.

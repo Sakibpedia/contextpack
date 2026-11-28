@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flowforge"
+version = "0.1.0"
+description = "A tiny, auditable AI workflow engine with branches, retries, tools and traces."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "S M Nazmuz Sakib" }]
+keywords = ["ai", "workflow", "automation", "agents", "dag", "llm"]
+
+[project.urls]
+Homepage = "https://github.com/Sakibpedia/flowforge"
+
+[tool.setuptools]
+packages = ["flowforge"]
