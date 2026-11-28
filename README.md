@@ -1,0 +1,102 @@
+<div align="center">
+
+# ContextPack
+
+**Turn any repository into one LLM-ready context file — with secrets redacted.**
+
+[![Tests](https://github.com/Sakibpedia/contextpack/actions/workflows/test.yml/badge.svg)](https://github.com/Sakibpedia/contextpack/actions/workflows/test.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
+</div>
+
+## Why
+
+Pasting a repository into an AI assistant is tedious and risky. You copy files by hand, blow through the context window, and sometimes leak an API key.
+
+ContextPack does the boring part properly:
+
+- walks a project and emits **one** ordered text bundle (file tree + contents),
+- **redacts** API keys, GitHub/AWS tokens and private-key blocks by default,
+- respects a rough **token budget** and tells you what it skipped,
+- skips binaries, dependencies and cache directories,
+- uses **only the Python standard library**.
+
+## Install
+
+```bash
+pip install contextpack
+```
+
+Or just clone it — there is nothing to install:
+
+```bash
+git clone https://github.com/Sakibpedia/contextpack.git
+cd contextpack
+python -m contextpack /path/to/repo --max-tokens 8000 --out context.md
+```
+
+## Usage
+
+```bash
+# Full bundle to stdout
+contextpack .
+
+# Stay inside a context window and save the result
+contextpack . --max-tokens 12000 --out context.md
+
+# Only source files, skip generated code
+contextpack . --include '*.py' --exclude 'tests/*'
+
+# Machine-readable output
+contextpack . --json > context.json
+```
+
+Example output:
+
+```text
+# Repository context: my-project
+
+## File tree
+
+- README.md
+- app.py
+- pkg/mod.py
+
+## File contents
+
+### README.md
+
+...
+```
+
+### As a library
+
+```python
+from contextpack import build_context, redact_secrets
+
+pack = build_context(".", max_tokens=8000, exclude=["tests/*"])
+print(pack.text)
+print(pack.files, pack.estimated_tokens, pack.truncated)
+```
+
+## What gets skipped
+
+`node_modules`, `__pycache__`, `.git`, virtualenvs, build/dist folders, caches, hidden directories, non-text files, and files over 200 KB. Override with `--include` / `--exclude` globs.
+
+## Redaction
+
+By default ContextPack replaces values assigned to `api_key`, `secret`, `token`, `password`, `authorization`, `bearer`; GitHub `ghp_…`/`gho_…` tokens, AWS `AKIA…` keys, and PEM private-key blocks. Use `--no-redact` only when you are certain the target is trusted.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests
+```
+
+19 tests, no test dependencies. CI runs them on Python 3.10–3.12.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

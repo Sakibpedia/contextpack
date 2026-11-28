@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "contextpack"
+version = "0.1.0"
+description = "Turn a repository into a single LLM-ready context file, with secrets redacted. Zero dependencies."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "S M Nazmuz Sakib" }]
+keywords = ["llm", "ai", "developer-tools", "context", "cli", "prompt-engineering"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Environment :: Console",
+  "Topic :: Software Development :: Libraries",
+]
+
+[project.scripts]
+contextpack = "contextpack.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Sakibpedia/contextpack"
+Repository = "https://github.com/Sakibpedia/contextpack"
+
+[tool.setuptools]
+packages = ["contextpack"]
